@@ -119,6 +119,13 @@
 
 "admin.customize" = "自定义显示…";
 
+"sources.menu" = "显示“任何来源”选项…";
+"sources.title" = "在“隐私与安全”中显示“任何来源”吗？";
+"sources.body" = "此操作只显示选项。若要允许任何来源的 App，请在系统设置的“允许以下来源的应用程序”中选择“任何来源”并确认。允许任何来源会影响所有用户，并增加恶意软件风险。";
+"sources.show" = "显示选项";
+"sources.requestError" = "macOS 无法显示“任何来源”选项。";
+"sources.openError" = "无法打开“隐私与安全”。请在“系统设置”中手动打开此页面。";
+
 "update.check" = "检查更新";
 "update.checking" = "正在检查更新…";
 "update.upToDate" = "已是最新";

@@ -119,6 +119,13 @@
 
 "admin.customize" = "Customize Display…";
 
+"sources.menu" = "Show “Anywhere” Option…";
+"sources.title" = "Show “Anywhere” in Privacy & Security?";
+"sources.body" = "This only reveals the option. To allow apps from anywhere, choose “Anywhere” under “Allow applications from” and confirm in System Settings. This affects all users and increases the risk of malware.";
+"sources.show" = "Show Option";
+"sources.requestError" = "macOS couldn’t show the “Anywhere” option.";
+"sources.openError" = "Couldn’t open Privacy & Security. Open it manually in System Settings.";
+
 "update.check" = "Check for Updates";
 "update.checking" = "Checking for Updates…";
 "update.upToDate" = "Up to Date";

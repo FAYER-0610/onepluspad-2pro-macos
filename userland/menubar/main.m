@@ -27,6 +27,21 @@ static NSString *L(NSString *key) {
     return NSLocalizedString(key, nil);
 }
 
+static BOOL requestAnywhereOption(void) {
+    NSTask *task = [[NSTask alloc] init];
+    task.executableURL = [NSURL fileURLWithPath:@"/usr/sbin/spctl"];
+    task.arguments = @[@"--global-disable"];
+    NSPipe *output = [NSPipe pipe];
+    task.standardOutput = output;
+    if (![task launchAndReturnError:nil]) return NO;
+
+    // Stock 26C5035r spctl exits 1 either way. Only an accepted request prints
+    // the System Settings instruction to stdout. Refusals go to stderr.
+    NSData *reply = [output.fileHandleForReading readDataToEndOfFileAndReturnError:nil];
+    [task waitUntilExit];
+    return task.terminationReason == NSTaskTerminationReasonExit && reply.length > 0;
+}
+
 static NSString *readInstalledCommit(void) {
     NSString *text = [NSString stringWithContentsOfFile:kIdentityVersionPath
                                                encoding:NSUTF8StringEncoding
@@ -319,6 +334,14 @@ static void *kAppearanceKVOContext = &kAppearanceKVOContext;
                                              keyEquivalent:@""];
     _customizeMenuItem.target = self;
     [self.adminMenu addItem:_customizeMenuItem];
+
+    // spctl(8): before macOS 15 the command could change policy directly.
+    if ([NSProcessInfo processInfo].operatingSystemVersion.majorVersion >= 15) {
+        NSMenuItem *sources = [self.adminMenu addItemWithTitle:L(@"sources.menu")
+                                                       action:@selector(showAnywhereOption:)
+                                                keyEquivalent:@""];
+        sources.target = self;
+    }
 
     _aboutMenuItem = [[NSMenuItem alloc] initWithTitle:L(@"about.menu")
                                                 action:@selector(showAbout:)
@@ -842,6 +865,35 @@ static void *kAppearanceKVOContext = &kAppearanceKVOContext;
         errAlert.informativeText = err ?: @"";
         [errAlert runModal];
     }
+}
+
+- (void)showAnywhereOption:(NSMenuItem *)sender {
+    if (self.popover.shown) [self.popover performClose:nil];
+    NSAlert *alert = [[NSAlert alloc] init];
+    alert.alertStyle = NSAlertStyleWarning;
+    alert.messageText = L(@"sources.title");
+    alert.informativeText = L(@"sources.body");
+    [alert addButtonWithTitle:L(@"switch.cancelButton")].keyEquivalent = @"\r";
+    [alert addButtonWithTitle:L(@"sources.show")];
+    [NSApp activateIgnoringOtherApps:YES];
+    if ([alert runModal] != NSAlertSecondButtonReturn) return;
+
+    sender.enabled = NO;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        BOOL accepted = requestAnywhereOption();
+        dispatch_async(dispatch_get_main_queue(), ^{
+            sender.enabled = YES;
+            if (accepted) {
+                NSURL *url = [NSURL URLWithString:@"x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"];
+                if ([[NSWorkspace sharedWorkspace] openURL:url]) return;
+            }
+            NSAlert *error = [[NSAlert alloc] init];
+            error.alertStyle = NSAlertStyleWarning;
+            error.messageText = accepted ? L(@"sources.openError") : L(@"sources.requestError");
+            [NSApp activateIgnoringOtherApps:YES];
+            [error runModal];
+        });
+    });
 }
 
 - (void)openCustomizeFromMenu:(id)sender {
